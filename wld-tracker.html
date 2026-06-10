@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WLD Tracker">
+<meta name="theme-color" content="#07101a">
+<title>WLD Pro Tracker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:#07101a;color:#e8edf5;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;padding-bottom:80px}
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+  input[type=number]{-moz-appearance:textfield}
+
+  /* header */
+  .header{background:#09152a;border-bottom:1px solid #00e5ff18;padding:14px 16px;position:sticky;top:0;z-index:100}
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .logo{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#00e5ff,#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;color:#000;flex-shrink:0}
+  .logo-text h1{font-size:16px;font-weight:800;letter-spacing:-.3px}
+  .logo-text p{font-size:10px;color:#6677aa}
+  .price-live{text-align:right}
+  .price-live .price{font-size:22px;font-weight:900;font-family:monospace}
+  .price-live .status{font-size:10px;color:#6677aa}
+
+  /* quick bar */
+  .quickbar{background:#0a1e30;border-bottom:1px solid #ffffff08;padding:8px 14px;display:flex;align-items:center;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .quickbar::-webkit-scrollbar{display:none}
+  .qb{background:#ffffff08;border:1px solid #ffffff12;color:#8899aa;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+  .qb.active-mode{color:#ffd700;border-color:#ffd70040}
+  .manual-input{background:#ffffff08;border:1px solid #ffffff15;border-radius:8px;padding:5px 10px;color:#fff;font-size:13px;font-family:monospace;width:100px;flex-shrink:0}
+
+  /* tabs */
+  .tabs{background:#09152a;border-bottom:1px solid #ffffff08;display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:1;min-width:80px;background:transparent;border:none;padding:12px 8px;font-size:12px;font-weight:600;color:#8899aa;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+  .tab.active{color:#00e5ff;border-bottom-color:#00e5ff}
+
+  /* content */
+  .content{padding:14px}
+
+  /* alert */
+  .alert{border-radius:12px;padding:11px 14px;margin-bottom:12px;font-weight:700;font-size:13px;animation:fadeIn .4s}
+  .alert-buy{background:#00ff8814;border:1px solid #00ff8840;color:#00ff88}
+  .alert-sell{background:#ff880014;border:1px solid #ff880040;color:#ff8800}
+  .alert-warn{background:#ffd70014;border:1px solid #ffd70040;color:#ffd700}
+
+  /* card */
+  .card{background:linear-gradient(135deg,#0f1923,#1a2535);border:1px solid #ffffff0f;border-radius:14px;padding:16px;margin-bottom:12px}
+  .card-title{color:#8899aa;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px}
+
+  /* stat grid */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .stat-grid.cols3{grid-template-columns:1fr 1fr 1fr}
+  .stat-box{background:#0f1923;border-radius:12px;padding:12px 14px}
+  .stat-label{font-size:9px;color:#6677aa;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+  .stat-val{font-size:18px;font-weight:800;font-family:monospace}
+  .stat-sub{font-size:10px;color:#6677aa;margin-top:2px}
+
+  /* sparkline */
+  .spark-wrap{width:100%;height:56px;margin:4px 0}
+
+  /* rsi gauge */
+  .rsi-wrap{display:flex;flex-direction:column;align-items:center}
+  .rsi-val{font-size:24px;font-weight:800;font-family:monospace;margin-top:-6px}
+  .rsi-label{font-size:11px;font-weight:700;letter-spacing:1px}
+  .rsi-hint{font-size:10px;color:#6677aa;margin-top:2px}
+
+  /* signals */
+  .signal-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff05}
+  .signal-name{font-size:12px;color:#8899aa}
+  .signal-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px}
+  .bull{color:#00ff88;background:#00ff8815}
+  .bear{color:#ff4d4d;background:#ff4d4d15}
+
+  /* sr levels */
+  .sr-grid{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .sr-grid::-webkit-scrollbar{display:none}
+  .sr-box{flex-shrink:0;border-radius:10px;padding:9px 12px;text-align:center;min-width:80px}
+  .sr-lbl{font-size:9px;color:#6677aa;margin-bottom:3px;letter-spacing:.5px}
+  .sr-price{font-size:13px;font-weight:800;font-family:monospace}
+  .sr-dist{font-size:9px;color:#6677aa;margin-top:2px}
+
+  /* table */
+  .tbl{width:100%;border-collapse:collapse}
+  .tbl th{font-size:9px;color:#6677aa;letter-spacing:1px;padding:7px 8px;font-weight:600;text-align:right}
+  .tbl th:first-child{text-align:left}
+  .tbl td{padding:11px 8px;border-top:1px solid #ffffff08;font-size:12px;text-align:right;font-family:monospace}
+  .tbl td:first-child{text-align:left;font-family:inherit}
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  /* form */
+  .form-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .form-group{flex:1;min-width:100px}
+  .form-label{font-size:11px;color:#6677aa;margin-bottom:6px;display:block}
+  .form-input{width:100%;background:#ffffff08;border:1px solid #ffffff15;border-radius:10px;padding:10px 12px;color:#fff;font-size:15px;font-family:monospace;outline:none}
+  .form-input:focus{border-color:#00e5ff50}
+  .form-display{width:100%;background:#ffffff05;border:1px solid #ffffff10;border-radius:10px;padding:10px 12px;color:#ffd700;font-size:15px;font-family:monospace}
+  .btn-add{background:linear-gradient(135deg,#00e5ff,#0070ee);border:none;border-radius:10px;color:#000;font-weight:800;font-size:14px;padding:12px 20px;cursor:pointer;white-space:nowrap}
+  .btn-del{background:#ff4d4d10;border:1px solid #ff4d4d30;border-radius:6px;color:#ff4d4d;font-size:11px;padding:4px 8px;cursor:pointer}
+
+  /* stop loss */
+  .stop-card{background:#ff4d4d0e;border:1px solid #ff4d4d28;border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+  /* refresh btn */
+  .btn-refresh{background:#00e5ff15;border:1px solid #00e5ff30;border-radius:8px;color:#00e5ff;font-size:12px;font-weight:700;padding:7px 12px;cursor:pointer;flex-shrink:0}
+
+  /* empty state */
+  .empty{text-align:center;padding:50px 20px;color:#6677aa}
+  .empty .icon{font-size:40px;margin-bottom:10px}
+
+  /* toast */
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:9999;border-radius:12px;padding:12px 18px;font-weight:700;font-size:13px;white-space:nowrap;animation:fadeIn .3s ease;max-width:90vw;text-align:center}
+
+  @keyframes fadeIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  @keyframes fadeInNormal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  /* bottom nav placeholder */
+  .bottom-safe{height:20px}
+
+  /* colors */
+  .c-cyan{color:#00e5ff} .c-green{color:#00ff88} .c-red{color:#ff4d4d}
+  .c-yellow{color:#ffd700} .c-purple{color:#a78bfa} .c-orange{color:#ff8800}
+  .c-gray{color:#8899aa}
+  .bg-cyan{border-color:#00e5ff22!important}
+  .bg-green{border-color:#00ff8822!important}
+  .bg-red{border-color:#ff4d4d22!important}
+  .bg-yellow{border-color:#ffd70022!important}
+  .bg-purple{border-color:#a78bfa22!important}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-row">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="logo">W</div>
+      <div class="logo-text">
+        <h1>WLD Pro Tracker</h1>
+        <p>Worldcoin — Acumulação</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="price-live">
+        <div class="price" id="headerPrice">€0,3779</div>
+        <div class="status" id="headerStatus">⏳ A carregar...</div>
+      </div>
+      <button class="btn-refresh" onclick="fetchPrice()">🔄</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK PRICE BAR -->
+<div class="quickbar">
+  <input type="number" class="manual-input" id="manualInput" step="0.001" value="0.3779" oninput="onManualInput(this.value)" placeholder="preço">
+  <button class="qb" id="modeBtn" onclick="toggleMode()">🟢 Live</button>
+  <button class="qb" onclick="setManual(0.28)">€0,28</button>
+  <button class="qb" onclick="setManual(0.31)">€0,31</button>
+  <button class="qb" onclick="setManual(0.34)">€0,34</button>
+  <button class="qb" onclick="setManual(0.36)">€0,36</button>
+  <button class="qb" onclick="setManual(0.40)">€0,40</button>
+  <button class="qb" onclick="setManual(0.45)">€0,45</button>
+  <button class="qb" onclick="setManual(0.55)">€0,55</button>
+  <button class="qb" onclick="setManual(0.65)">€0,65</button>
+  <button class="qb" onclick="setManual(0.85)">€0,85</button>
+  <button class="qb" onclick="setManual(1.20)">€1,20</button>
+  <button class="qb" onclick="setManual(2.50)">€2,50</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" id="tab-dashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
+  <button class="tab" id="tab-portfolio" onclick="switchTab('portfolio')">💼 Portfolio</button>
+  <button class="tab" id="tab-vendas" onclick="switchTab('vendas')">💰 Vendas</button>
+  <button class="tab" id="tab-dca" onclick="switchTab('dca')">🎯 DCA</button>
+  <button class="tab" id="tab-targets" onclick="switchTab('targets')">🚀 Alvos</button>
+</div>
+
+<!-- CONTENT AREAS -->
+<div class="content">
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard">
+    <div id="alertBanner"></div>
+    <div class="stat-grid" id="dashStats"></div>
+    <div class="card">
+      <div class="card-title">Histórico Live <span id="sparkPoints" style="color:#ffffff30">(0 pontos)</span></div>
+      <canvas id="sparkCanvas" width="600" height="80" class="spark-wrap" style="width:100%;height:56px"></canvas>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#6677aa">
+        <span>Min: <span id="sparkMin">—</span></span>
+        <span>Agora: <b id="sparkNow" style="color:#fff">—</b></span>
+        <span>Max: <span id="sparkMax">—</span></span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:12px">
+      <div class="card" style="flex:1;margin-bottom:0">
+        <div class="card-title">RSI Estimado</div>
+        <div class="rsi-wrap">
+          <svg id="rsiSvg" width="140" height="84" viewBox="0 0 160 96"></svg>
+          <div class="rsi-val" id="rsiVal">—</div>
+          <div class="rsi-label" id="rsiLabel">—</div>
+          <div class="rsi-hint" id="rsiHint">—</div>
+        </div>
+      </div>
+      <div class="card" style="flex:1;margin-bottom:0">
+        <div class="card-title">Sinais</div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <div style="flex:1;text-align:center">
+            <div class="c-green" style="font-size:22px;font-weight:800" id="bullCount">0</div>
+            <div style="font-size:9px;color:#6677aa">COMPRA</div>
+          </div>
+          <div style="flex:1;text-align:center">
+            <div class="c-red" style="font-size:22px;font-weight:800" id="bearCount">0</div>
+            <div style="font-size:9px;color:#6677aa">VENDA</div>
+          </div>
+        </div>
+        <div id="signalsList"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Suportes & Resistências</div>
+      <div class="sr-grid" id="srLevels"></div>
+    </div>
+  </div>
+
+  <!-- PORTFOLIO -->
+  <div id="page-portfolio" style="display:none">
+    <div class="card" style="border-color:#00e5ff20">
+      <div style="color:#fff;font-size:15px;font-weight:700;margin-bottom:14px">➕ Registar Compra</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Euros gastos (€)</label>
+          <input type="number" class="form-input" id="newEur" placeholder="ex: 82.50" step="0.01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">WLD recebido</label>
+          <input type="number" class="form-input" id="newWld" placeholder="ex: 229" step="0.01" oninput="calcBuyPrice()">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px">
+        <div class="form-group">
+          <label class="form-label">Preço pago / WLD</label>
+          <div class="form-display" id="calcPrice">—</div>
+        </div>
+        <button class="btn-add" onclick="addTrade()">Adicionar</button>
+      </div>
+    </div>
+    <div id="portfolioStats"></div>
+    <div id="tradeList"></div>
+  </div>
+
+  <!-- VENDAS -->
+  <div id="page-vendas" style="display:none">
+    <div class="card" style="border-color:#00ff8820">
+      <div style="color:#fff;font-size:15px;font-weight:700;margin-bottom:14px">📤 Registar Venda</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">WLD vendido</label>
+          <input type="number" class="form-input" id="sellWld" placeholder="ex: 200" step="0.01" oninput="calcSellValues()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preço de venda (€)</label>
+          <input type="number" class="form-input" id="sellPrice" placeholder="ex: 0.45" step="0.001" oninput="calcSellValues()">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">
+        <div>
+          <div class="form-label">€ Recebido</div>
+          <div class="form-display" id="sellEurCalc">—</div>
+        </div>
+        <div>
+          <div class="form-label">Custo base</div>
+          <div class="form-display" style="color:#a78bfa" id="sellCostCalc">—</div>
+        </div>
+        <div>
+          <div class="form-label">Lucro</div>
+          <div class="form-display" style="color:#00ff88" id="sellProfitCalc">—</div>
+        </div>
+      </div>
+      <button class="btn-add" style="margin-top:12px;width:100%" onclick="addSale()">Registar Venda</button>
+    </div>
+    <div id="vendasSummary"></div>
+    <div id="vendasList"></div>
+  </div>
+
+  <!-- DCA -->
+  <div id="page-dca" style="display:none">
+    <div class="card" style="border-color:#a78bfa25">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+        <span style="color:#fff;font-size:15px;font-weight:700">💰 Capital DCA</span>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="c-purple" style="font-size:18px">€</span>
+          <input type="number" id="dcaCapital" value="330" oninput="renderDCA()" style="background:#ffffff08;border:1px solid #a78bfa30;border-radius:8px;padding:7px 10px;color:#fff;font-size:17px;font-weight:800;font-family:monospace;width:110px;outline:none">
+        </div>
+      </div>
+      <div class="stat-grid cols3" id="dcaSummary"></div>
+    </div>
+    <div class="card">
+      <div style="color:#fff;font-size:14px;font-weight:700;margin-bottom:12px">📋 Ordens de Compra</div>
+      <div class="tbl-wrap"><table class="tbl" id="dcaTable"></table></div>
+    </div>
+  </div>
+
+  <!-- TARGETS -->
+  <div id="page-targets" style="display:none">
+    <div class="stat-grid" id="targetSummary"></div>
+    <div class="card">
+      <div style="color:#fff;font-size:14px;font-weight:700;margin-bottom:12px">🎯 Alvos de Saída — Estratégia em Escada</div>
+      <div class="tbl-wrap"><table class="tbl" id="targetTable"></table></div>
+    </div>
+    <div class="stop-card">
+      <div>
+        <div style="color:#ff4d4d;font-size:14px;font-weight:700">🛑 Stop Loss Mental</div>
+        <div style="color:#6677aa;font-size:11px;margin-top:3px">Fechar abaixo = reavaliar posição</div>
+      </div>
+      <div style="text-align:right">
+        <div style="color:#ff4d4d;font-size:24px;font-weight:800;font-family:monospace">€0,3200</div>
+        <div style="font-size:12px" id="stopDist">—</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────────────
+let livePrice = null;
+let priceHistory = [];
+let manualPrice = 0.3779;
+let useManual = false;
+let fetchInterval = null;
+let trades = [];
+let sales = [];
+let activeTab = 'dashboard';
+let prevPrice = null;
+
+const DCA_ORDERS = [
+  {id:1, label:'🥇 #1', buyAt:0.36, allocPct:25},
+  {id:2, label:'🥈 #2', buyAt:0.34, allocPct:25},
+  {id:3, label:'🥉 #3', buyAt:0.31, allocPct:30},
+  {id:4, label:'🏅 #4', buyAt:0.28, allocPct:20},
+];
+const SELL_TARGETS = [
+  {id:'t1', label:'T1 Rebound',    price:0.45, sellPct:20, time:'2–6 sem',    icon:'🎯'},
+  {id:'t2', label:'T2 Resistência',price:0.60, sellPct:20, time:'1–3 meses',  icon:'📈'},
+  {id:'t3', label:'T3 Recuperação',price:0.85, sellPct:25, time:'3–6 meses',  icon:'🚀'},
+  {id:'t4', label:'T4 Bull Run',   price:1.20, sellPct:20, time:'6–12 meses', icon:'💥'},
+  {id:'t5', label:'T5 Moon',       price:2.50, sellPct:15, time:'2027–28',    icon:'🌕'},
+];
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+const f = (n, d=2) => (n??0).toLocaleString('pt-PT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur = (n, d=2) => '€'+f(n,d);
+const pct = n => (n>=0?'+':'')+f(n)+'%';
+const clr = n => n>=0?'#00ff88':'#ff4d4d';
+const uid = () => Math.random().toString(36).slice(2,8);
+const price = () => useManual ? manualPrice : (livePrice ?? manualPrice);
+
+function loadTrades(){
+  try{ trades = JSON.parse(localStorage.getItem('wld_trades_v3')||'[]'); }catch{ trades=[]; }
+  try{ sales  = JSON.parse(localStorage.getItem('wld_sales_v1') ||'[]'); }catch{ sales=[]; }
+}
+function saveTrades(){ localStorage.setItem('wld_trades_v3', JSON.stringify(trades)); }
+function saveSales(){  localStorage.setItem('wld_sales_v1',  JSON.stringify(sales));  }
+
+// ── FETCH PRICE ───────────────────────────────────────────────────────────────
+async function fetchPrice(){
+  try{
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=worldcoin-wld&vs_currencies=eur&include_24hr_change=true');
+    if(!r.ok) throw new Error();
+    const d = await r.json();
+    const p = d['worldcoin-wld']?.eur;
+    if(p){
+      livePrice = p;
+      priceHistory.push(p);
+      if(priceHistory.length > 80) priceHistory.shift();
+      document.getElementById('headerStatus').textContent = '🟢 Live · ' + new Date().toLocaleTimeString('pt-PT');
+      document.getElementById('headerStatus').style.color = '#00ff88';
+      // check alerts
+      if(prevPrice !== null){
+        SELL_TARGETS.forEach(t=>{ if(prevPrice<t.price && p>=t.price) showToast('🎯 '+t.label+' ATINGIDO! '+eur(p,4),'#ff8800'); });
+        DCA_ORDERS.forEach(o=>{ if(prevPrice>o.buyAt && p<=o.buyAt) showToast('🟢 '+o.label+' — Zona de compra! '+eur(p,4),'#00ff88'); });
+      }
+      prevPrice = p;
+      renderAll();
+    }
+  } catch(e){
+    document.getElementById('headerStatus').textContent = '⚠️ Usando preço manual';
+    document.getElementById('headerStatus').style.color = '#ffd700';
+  }
+}
+
+function toggleMode(){
+  useManual = !useManual;
+  const btn = document.getElementById('modeBtn');
+  btn.textContent = useManual ? '🟡 Manual' : '🟢 Live';
+  btn.className = useManual ? 'qb active-mode' : 'qb';
+  renderAll();
+}
+function onManualInput(v){ manualPrice = parseFloat(v)||0; useManual=true; document.getElementById('modeBtn').textContent='🟡 Manual'; document.getElementById('modeBtn').className='qb active-mode'; renderAll(); }
+function setManual(v){ manualPrice=v; useManual=true; document.getElementById('manualInput').value=v; document.getElementById('modeBtn').textContent='🟡 Manual'; document.getElementById('modeBtn').className='qb active-mode'; renderAll(); }
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(tab){
+  ['dashboard','portfolio','vendas','dca','targets'].forEach(t=>{
+    document.getElementById('page-'+t).style.display = t===tab?'block':'none';
+    document.getElementById('tab-'+t).className = t===tab?'tab active':'tab';
+  });
+  activeTab = tab;
+  renderAll();
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────────────────
+function renderAll(){
+  const p = price();
+  document.getElementById('headerPrice').textContent = eur(p,4);
+  if(activeTab==='dashboard') renderDashboard();
+  if(activeTab==='portfolio') renderPortfolio();
+  if(activeTab==='vendas')    renderVendas();
+  if(activeTab==='dca')       renderDCA();
+  if(activeTab==='targets')   renderTargets();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const p = price();
+
+  // portfolio totals
+  const totEur = trades.reduce((s,t)=>s+t.eur,0);
+  const totWld = trades.reduce((s,t)=>s+t.wld,0);
+  const avgBuy = totWld>0 ? totEur/totWld : 0;
+  const curVal = totWld * p;
+  const pnl    = curVal - totEur;
+  const pnlPct = totEur>0 ? pnl/totEur*100 : 0;
+  const dcaCap = parseFloat(document.getElementById('dcaCapital')?.value)||330;
+  const dcaTot = DCA_ORDERS.reduce((s,o)=>s+(dcaCap*o.allocPct/100)/o.buyAt,0);
+  const dcaAvg = dcaCap/dcaTot;
+
+  // ALERTS
+  const activeDCA = DCA_ORDERS.find(o=>p<=o.buyAt);
+  const nearDCA   = DCA_ORDERS.find(o=>p<=o.buyAt*1.06&&p>o.buyAt);
+  const activeTgt = SELL_TARGETS.slice().reverse().find(t=>p>=t.price);
+  let alertHtml='';
+  if(activeDCA) alertHtml+=`<div class="alert alert-buy">🚨 ${activeDCA.label} ATIVA — Zona de compra ${eur(activeDCA.buyAt,4)}!</div>`;
+  else if(nearDCA) alertHtml+=`<div class="alert alert-warn">⚡ A aproximar de ${nearDCA.label} — faltam ${f((p-nearDCA.buyAt)/p*100)}%</div>`;
+  if(activeTgt) alertHtml+=`<div class="alert alert-sell">🎯 ${activeTgt.label} ATINGIDO — Vender ${activeTgt.sellPct}%!</div>`;
+  document.getElementById('alertBanner').innerHTML = alertHtml;
+
+  // STATS
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-box bg-cyan"><div class="stat-label">Preço Atual</div><div class="stat-val c-cyan">${eur(p,4)}</div><div class="stat-sub">${livePrice&&!useManual?'Live CoinGecko':'Manual'}</div></div>
+    <div class="stat-box" style="border:1px solid ${clr(pnl)}22"><div class="stat-label">P&amp;L</div><div class="stat-val" style="color:${clr(pnl)}">${totWld>0?(pnl>=0?'+':'')+eur(pnl):'—'}</div><div class="stat-sub" style="color:${clr(pnl)}">${totWld>0?pct(pnlPct):'Sem compras'}</div></div>
+    <div class="stat-box bg-yellow"><div class="stat-label">Preço Médio</div><div class="stat-val c-yellow">${totWld>0?eur(avgBuy,4):eur(dcaAvg,4)}</div><div class="stat-sub">${totWld>0?'Real':'DCA estimado'}</div></div>
+    <div class="stat-box" style="border:1px solid ${clr(pnl)}22"><div class="stat-label">Valor Portfolio</div><div class="stat-val" style="color:${clr(pnl)}">${totWld>0?eur(curVal):'—'}</div><div class="stat-sub">${totWld>0?f(totWld,4)+' WLD':'Regista compras'}</div></div>
+  `;
+
+  // SPARKLINE
+  renderSparkline();
+
+  // RSI
+  const rsi = calcRSI(p);
+  renderRSI(rsi);
+
+  // SIGNALS
+  renderSignals(p);
+
+  // S&R
+  renderSR(p);
+}
+
+function renderSparkline(){
+  const p = price();
+  const canvas = document.getElementById('sparkCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  document.getElementById('sparkPoints').textContent='('+priceHistory.length+' pontos)';
+  if(priceHistory.length<2){
+    document.getElementById('sparkMin').textContent='—';
+    document.getElementById('sparkMax').textContent='—';
+    document.getElementById('sparkNow').textContent=eur(p,4);
+    return;
+  }
+  const data = priceHistory;
+  const min=Math.min(...data), max=Math.max(...data), range=max-min||1;
+  const isUp = data[data.length-1]>=data[0];
+  const col = isUp?'#00ff88':'#ff4d4d';
+  const pts = data.map((v,i)=>[i/(data.length-1)*(W-2)+1, H-((v-min)/range)*(H-6)-3]);
+  // fill
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,col+'55'); grad.addColorStop(1,col+'00');
+  ctx.beginPath(); ctx.moveTo(pts[0][0],H);
+  pts.forEach(([x,y])=>ctx.lineTo(x,y));
+  ctx.lineTo(pts[pts.length-1][0],H); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+  // line
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  pts.slice(1).forEach(([x,y])=>ctx.lineTo(x,y));
+  ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke();
+  document.getElementById('sparkMin').textContent=eur(Math.min(...data),4);
+  document.getElementById('sparkMax').textContent=eur(Math.max(...data),4);
+  document.getElementById('sparkNow').textContent=eur(p,4);
+}
+
+function calcRSI(p){
+  if(priceHistory.length<4) return Math.max(5,Math.min(95,32+((p-0.3779)/0.3779)*60));
+  const gains=[],losses=[];
+  for(let i=1;i<priceHistory.length;i++){
+    const d=priceHistory[i]-priceHistory[i-1];
+    gains.push(d>0?d:0); losses.push(d<0?-d:0);
+  }
+  const ag=gains.reduce((a,b)=>a+b,0)/gains.length;
+  const al=losses.reduce((a,b)=>a+b,0)/losses.length;
+  if(al===0) return 100;
+  return Math.round(100-100/(1+ag/al));
+}
+
+function renderRSI(rsi){
+  const c=Math.max(5,Math.min(95,rsi));
+  const angle=(c/100)*180-90;
+  const rad=a=>a*Math.PI/180;
+  const nx=80+52*Math.cos(rad(angle-90)), ny=80+52*Math.sin(rad(angle-90));
+  const zone=c<30?{l:'SOBREVENDA',c:'#00ff88',h:'Zona de compra'}:c<45?{l:'FRACO',c:'#ffd700',h:'Aguarda confirmação'}:c<55?{l:'NEUTRO',c:'#8899aa',h:'Sem sinal claro'}:c<70?{l:'FORTE',c:'#00aaff',h:'Tendência bullish'}:{l:'SOBRECOMPRA',c:'#ff4d4d',h:'Zona de venda'};
+  document.getElementById('rsiSvg').innerHTML=`
+    <path d="M12 80 A68 68 0 0 1 148 80" fill="none" stroke="#ffffff08" stroke-width="14" stroke-linecap="round"/>
+    <path d="M12 80 A68 68 0 0 1 44 24" fill="none" stroke="#00ff88" stroke-width="14" stroke-linecap="round" opacity=".4"/>
+    <path d="M44 24 A68 68 0 0 1 80 12" fill="none" stroke="#ffd700" stroke-width="14" stroke-linecap="round" opacity=".4"/>
+    <path d="M80 12 A68 68 0 0 1 116 24" fill="none" stroke="#8899aa" stroke-width="14" stroke-linecap="round" opacity=".4"/>
+    <path d="M116 24 A68 68 0 0 1 148 80" fill="none" stroke="#ff4d4d" stroke-width="14" stroke-linecap="round" opacity=".4"/>
+    <line x1="80" y1="80" x2="${nx}" y2="${ny}" stroke="${zone.c}" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="80" cy="80" r="5" fill="${zone.c}"/>
+  `;
+  document.getElementById('rsiVal').textContent=f(c,0);
+  document.getElementById('rsiVal').style.color=zone.c;
+  document.getElementById('rsiLabel').textContent=zone.l;
+  document.getElementById('rsiLabel').style.color=zone.c;
+  document.getElementById('rsiHint').textContent=zone.h;
+}
+
+function renderSignals(p){
+  const sigs=[
+    {n:'EMA 20',  b:p>0.41},
+    {n:'EMA 50',  b:p>0.52},
+    {n:'EMA 100', b:p>0.65},
+    {n:'RSI',     b:calcRSI(p)<35},
+    {n:'Suporte', b:p>0.34},
+    {n:'Momentum',b:priceHistory.length>1&&p>priceHistory[0]},
+  ];
+  const bull=sigs.filter(s=>s.b).length;
+  document.getElementById('bullCount').textContent=bull;
+  document.getElementById('bearCount').textContent=sigs.length-bull;
+  document.getElementById('signalsList').innerHTML=sigs.map(s=>`
+    <div class="signal-row">
+      <span class="signal-name">${s.n}</span>
+      <span class="signal-badge ${s.b?'bull':'bear'}">${s.b?'▲':'▼'}</span>
+    </div>`).join('');
+}
+
+function renderSR(p){
+  const levels=[
+    {l:'Stop Loss', v:0.32, t:'stop'},
+    {l:'Sup. Forte', v:0.34, t:'sup'},
+    {l:'Suporte 2', v:0.36, t:'sup'},
+    {l:'ATUAL', v:p, t:'cur'},
+    {l:'Resist. 1', v:0.402, t:'res'},
+    {l:'Resist. 2', v:0.427, t:'res'},
+    {l:'Resist. F', v:0.451, t:'res'},
+  ].sort((a,b)=>a.v-b.v);
+  const cols={stop:'#ff4d4d',sup:'#00ff88',cur:'#00e5ff',res:'#ff8800'};
+  document.getElementById('srLevels').innerHTML=levels.map(l=>{
+    const c=cols[l.t];
+    const dist=l.t!=='cur'?(l.v>p?'+':'')+f((l.v-p)/p*100)+'%':'';
+    return `<div class="sr-box" style="background:${c}0a;border:1px solid ${c}25">
+      <div class="sr-lbl">${l.l}</div>
+      <div class="sr-price" style="color:${c}">${eur(l.v,4)}</div>
+      ${dist?`<div class="sr-dist">${dist}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ── PORTFOLIO ─────────────────────────────────────────────────────────────────
+function calcBuyPrice(){
+  const e=parseFloat(document.getElementById('newEur')?.value)||0;
+  const w=parseFloat(document.getElementById('newWld')?.value)||0;
+  document.getElementById('calcPrice').textContent = e&&w>0 ? eur(e/w,4) : '—';
+}
+
+function addTrade(){
+  const e=parseFloat(document.getElementById('newEur').value);
+  const w=parseFloat(document.getElementById('newWld').value);
+  if(!e||!w||e<=0||w<=0){ showToast('⚠️ Preenche os dois campos!','#ff4d4d'); return; }
+  trades.push({id:uid(),eur:e,wld:w,price:e/w,date:new Date().toLocaleDateString('pt-PT')});
+  saveTrades();
+  document.getElementById('newEur').value='';
+  document.getElementById('newWld').value='';
+  document.getElementById('calcPrice').textContent='—';
+  showToast(`✅ ${f(w,2)} WLD por ${eur(e)} registado!`,'#00ff88');
+  renderPortfolio();
+}
+
+function removeTrade(id){
+  trades = trades.filter(t=>t.id!==id);
+  saveTrades();
+  renderPortfolio();
+}
+
+function renderPortfolio(){
+  const p=price();
+  const totEur=trades.reduce((s,t)=>s+t.eur,0);
+  const totWld=trades.reduce((s,t)=>s+t.wld,0);
+  const avg=totWld>0?totEur/totWld:0;
+  const cur=totWld*p;
+  const pnl=cur-totEur;
+  const pnlPct=totEur>0?pnl/totEur*100:0;
+
+  if(trades.length===0){
+    document.getElementById('portfolioStats').innerHTML='';
+    document.getElementById('tradeList').innerHTML=`<div class="empty"><div class="icon">📭</div><div>Nenhuma compra registada</div><div style="font-size:12px;margin-top:6px">Adiciona a tua primeira compra acima!</div></div>`;
+    return;
+  }
+
+  document.getElementById('portfolioStats').innerHTML=`
+    <div class="stat-grid" style="margin-bottom:12px">
+      <div class="stat-box bg-purple"><div class="stat-label">Investido</div><div class="stat-val c-purple">${eur(totEur)}</div></div>
+      <div class="stat-box bg-cyan"><div class="stat-label">WLD Total</div><div class="stat-val c-cyan">${f(totWld,4)}</div></div>
+      <div class="stat-box bg-yellow"><div class="stat-label">★ Preço Médio</div><div class="stat-val c-yellow">${eur(avg,4)}</div></div>
+      <div class="stat-box" style="border:1px solid ${clr(pnl)}22"><div class="stat-label">Valor Atual</div><div class="stat-val" style="color:${clr(pnl)}">${eur(cur)}</div></div>
+      <div class="stat-box" style="border:1px solid ${clr(pnl)}22;grid-column:span 2"><div class="stat-label">P&amp;L Total</div><div class="stat-val" style="color:${clr(pnl)}">${pnl>=0?'+':''}${eur(pnl)} (${pct(pnlPct)})</div></div>
+    </div>
+  `;
+
+  document.getElementById('tradeList').innerHTML=`
+    <div class="card">
+      <div style="color:#fff;font-size:14px;font-weight:700;margin-bottom:12px">📋 Histórico de Compras</div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr>
+            <th style="text-align:left">DATA</th>
+            <th>€</th><th>WLD</th><th>PREÇO</th><th>P&amp;L</th><th></th>
+          </tr></thead>
+          <tbody>
+            ${trades.map(t=>{
+              const tpnl=t.wld*p-t.eur;
+              return `<tr>
+                <td style="text-align:left;color:#6677aa;font-family:inherit;font-size:11px">${t.date}</td>
+                <td style="color:#a78bfa">${eur(t.eur)}</td>
+                <td style="color:#00e5ff">${f(t.wld,4)}</td>
+                <td style="color:#ffd700">${eur(t.price,4)}</td>
+                <td style="color:${clr(tpnl)};font-weight:700">${tpnl>=0?'+':''}${eur(tpnl)}</td>
+                <td><button class="btn-del" onclick="removeTrade('${t.id}')">✕</button></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ── VENDAS ────────────────────────────────────────────────────────────────────
+function avgCostBasis(){
+  const totEur=trades.reduce((s,t)=>s+t.eur,0);
+  const totWld=trades.reduce((s,t)=>s+t.wld,0);
+  if(totWld<=0){
+    // fallback to DCA avg
+    const cap=parseFloat(document.getElementById('dcaCapital')?.value)||330;
+    const dcaTot=DCA_ORDERS.reduce((s,o)=>s+(cap*o.allocPct/100)/o.buyAt,0);
+    return cap/dcaTot;
+  }
+  return totEur/totWld;
+}
+
+function calcSellValues(){
+  const w=parseFloat(document.getElementById('sellWld').value)||0;
+  const sp=parseFloat(document.getElementById('sellPrice').value)||0;
+  const avg=avgCostBasis();
+  if(w>0&&sp>0){
+    const received=w*sp;
+    const cost=w*avg;
+    const profit=received-cost;
+    document.getElementById('sellEurCalc').textContent=eur(received);
+    document.getElementById('sellCostCalc').textContent=eur(cost);
+    document.getElementById('sellProfitCalc').textContent=(profit>=0?'+':'')+eur(profit);
+    document.getElementById('sellProfitCalc').style.color=profit>=0?'#00ff88':'#ff4d4d';
+  } else {
+    document.getElementById('sellEurCalc').textContent='—';
+    document.getElementById('sellCostCalc').textContent='—';
+    document.getElementById('sellProfitCalc').textContent='—';
+  }
+}
+
+function addSale(){
+  const w=parseFloat(document.getElementById('sellWld').value);
+  const sp=parseFloat(document.getElementById('sellPrice').value);
+  if(!w||!sp||w<=0||sp<=0){ showToast('⚠️ Preenche WLD e preço de venda!','#ff4d4d'); return; }
+  const avg=avgCostBasis();
+  const received=w*sp;
+  const cost=w*avg;
+  const profit=received-cost;
+  sales.push({id:uid(), wld:w, sellPrice:sp, received, cost, profit, avgCost:avg});
+  saveSales();
+  document.getElementById('sellWld').value='';
+  document.getElementById('sellPrice').value='';
+  calcSellValues();
+  showToast(`✅ Venda registada! Lucro: ${profit>=0?'+':''}${eur(profit)}`,'#00ff88');
+  renderVendas();
+}
+
+function removeSale(id){
+  sales=sales.filter(s=>s.id!==id);
+  saveSales();
+  renderVendas();
+}
+
+function renderVendas(){
+  const totWldSold    = sales.reduce((s,x)=>s+x.wld,0);
+  const totReceived   = sales.reduce((s,x)=>s+x.received,0);
+  const totCost       = sales.reduce((s,x)=>s+x.cost,0);
+  const totProfit     = sales.reduce((s,x)=>s+x.profit,0);
+  const totInvested   = trades.reduce((s,t)=>s+t.eur,0);
+  const totWldBought  = trades.reduce((s,t)=>s+t.wld,0);
+  const wldRemaining  = totWldBought - totWldSold;
+  const capitalRecov  = totInvested>0 ? totReceived/totInvested*100 : 0;
+
+  // summary
+  document.getElementById('vendasSummary').innerHTML=`
+    <div class="stat-grid" style="margin-bottom:12px">
+      <div class="stat-box bg-green"><div class="stat-label">Lucro Realizado</div><div class="stat-val" style="color:${clr(totProfit)}">${totProfit>=0?'+':''}${eur(totProfit)}</div><div class="stat-sub">${sales.length} venda${sales.length!==1?'s':''}</div></div>
+      <div class="stat-box bg-cyan"><div class="stat-label">€ Recuperado</div><div class="stat-val c-cyan">${eur(totReceived)}</div><div class="stat-sub">${f(capitalRecov)}% do capital</div></div>
+      <div class="stat-box bg-purple"><div class="stat-label">WLD Vendido</div><div class="stat-val c-purple">${f(totWldSold,2)}</div><div class="stat-sub">de ${f(totWldBought,2)} comprados</div></div>
+      <div class="stat-box bg-yellow"><div class="stat-label">WLD Restante</div><div class="stat-val c-yellow">${f(Math.max(0,wldRemaining),2)}</div><div class="stat-sub">ainda em carteira</div></div>
+    </div>
+  `;
+
+  if(sales.length===0){
+    document.getElementById('vendasList').innerHTML=`<div class="empty"><div class="icon">📭</div><div>Nenhuma venda registada</div><div style="font-size:12px;margin-top:6px">Regista a tua primeira venda acima!</div></div>`;
+    return;
+  }
+
+  document.getElementById('vendasList').innerHTML=`
+    <div class="card">
+      <div style="color:#fff;font-size:14px;font-weight:700;margin-bottom:12px">📋 Histórico de Vendas</div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr>
+            <th style="text-align:left">WLD</th>
+            <th>PREÇO</th><th>RECEBIDO</th><th>LUCRO</th><th></th>
+          </tr></thead>
+          <tbody>
+            ${sales.map(s=>`<tr>
+              <td style="text-align:left;color:#00e5ff;font-weight:700">${f(s.wld,2)}</td>
+              <td style="color:#ffd700">${eur(s.sellPrice,4)}</td>
+              <td style="color:#fff;font-weight:700">${eur(s.received)}</td>
+              <td style="color:${clr(s.profit)};font-weight:700">${s.profit>=0?'+':''}${eur(s.profit)}</td>
+              <td><button class="btn-del" onclick="removeSale('${s.id}')">✕</button></td>
+            </tr>`).join('')}
+          </tbody>
+          <tfoot>
+            <tr style="border-top:2px solid #ffffff15">
+              <td style="text-align:left;color:#ffd700;font-weight:700">TOTAL</td>
+              <td>—</td>
+              <td style="color:#fff;font-weight:700">${eur(totReceived)}</td>
+              <td style="color:${clr(totProfit)};font-weight:700">${totProfit>=0?'+':''}${eur(totProfit)}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ── DCA ───────────────────────────────────────────────────────────────────────
+function renderDCA(){
+  const p=price();
+  const cap=parseFloat(document.getElementById('dcaCapital')?.value)||330;
+  const dcaTot=DCA_ORDERS.reduce((s,o)=>s+(cap*o.allocPct/100)/o.buyAt,0);
+  const dcaAvg=cap/dcaTot;
+
+  document.getElementById('dcaSummary').innerHTML=`
+    <div class="stat-box bg-purple"><div class="stat-label">Capital</div><div class="stat-val c-purple">${eur(cap)}</div></div>
+    <div class="stat-box bg-cyan"><div class="stat-label">WLD Total</div><div class="stat-val c-cyan">~${f(dcaTot,0)}</div></div>
+    <div class="stat-box bg-yellow"><div class="stat-label">Preço Médio</div><div class="stat-val c-yellow">${eur(dcaAvg,4)}</div></div>
+    <div class="stat-box bg-green"><div class="stat-label">Valor @ €0,60</div><div class="stat-val c-green">${eur(dcaTot*0.60)}</div></div>
+    <div class="stat-box bg-green"><div class="stat-label">Valor @ €1,20</div><div class="stat-val c-green">${eur(dcaTot*1.20)}</div></div>
+    <div class="stat-box bg-green"><div class="stat-label">Valor @ €2,50</div><div class="stat-val c-green">${eur(dcaTot*2.50)}</div></div>
+  `;
+
+  document.getElementById('dcaTable').innerHTML=`
+    <thead><tr>
+      <th style="text-align:left">ORDEM</th>
+      <th>VALOR</th><th>COMPRAR A</th><th>WLD</th><th>DIST.</th><th>ESTADO</th>
+    </tr></thead>
+    <tbody>
+      ${DCA_ORDERS.map(o=>{
+        const spent=cap*o.allocPct/100;
+        const wld=spent/o.buyAt;
+        const dist=(p-o.buyAt)/p*100;
+        const done=p<=o.buyAt, near=!done&&p<=o.buyAt*1.06;
+        const sc=done?'#00ff88':near?'#ffd700':'#6677aa';
+        return `<tr style="background:${done?'#00ff8806':near?'#ffd70005':'transparent'}">
+          <td style="text-align:left;color:#fff;font-weight:700">${o.label}</td>
+          <td style="color:#a78bfa">${eur(spent)}</td>
+          <td style="color:#00e5ff;font-weight:800;font-size:14px">${eur(o.buyAt,4)}</td>
+          <td style="color:#fff">~${f(wld,0)}</td>
+          <td style="color:${done?'#00ff88':'#8899aa'}">${done?'✅':`-${f(dist)}%`}</td>
+          <td style="color:${sc};font-size:11px;font-weight:700">${done?'✅ COMPRAR':near?'⚡ PRÓXIMO':'⏳ AGUARDA'}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  `;
+}
+
+// ── TARGETS ───────────────────────────────────────────────────────────────────
+function renderTargets(){
+  const p=price();
+  const totEur=trades.reduce((s,t)=>s+t.eur,0);
+  const totWld=trades.reduce((s,t)=>s+t.wld,0);
+  const cap=parseFloat(document.getElementById('dcaCapital')?.value)||330;
+  const dcaTot=DCA_ORDERS.reduce((s,o)=>s+(cap*o.allocPct/100)/o.buyAt,0);
+  const dcaAvg=cap/dcaTot;
+  const wldBase=totWld>0?totWld:dcaTot;
+  const avgBase=totWld>0?totEur/totWld:dcaAvg;
+  const invBase=totWld>0?totEur:cap;
+
+  document.getElementById('targetSummary').innerHTML=`
+    <div class="stat-box bg-cyan"><div class="stat-label">WLD Base</div><div class="stat-val c-cyan">${f(wldBase,2)}</div><div class="stat-sub">${totWld>0?'Real':'DCA estimado'}</div></div>
+    <div class="stat-box bg-yellow"><div class="stat-label">Preço Médio</div><div class="stat-val c-yellow">${eur(avgBase,4)}</div></div>
+    <div class="stat-box bg-purple"><div class="stat-label">Investido</div><div class="stat-val c-purple">${eur(invBase)}</div></div>
+    <div class="stat-box" style="border:1px solid ${clr(wldBase*p-invBase)}22"><div class="stat-label">Valor Atual</div><div class="stat-val" style="color:${clr(wldBase*p-invBase)}">${eur(wldBase*p)}</div></div>
+  `;
+
+  const stopDist=p<0.32?'⚠️ STOP ATINGIDO!':`Distância: -${f((p-0.32)/p*100)}%`;
+  document.getElementById('stopDist').textContent=stopDist;
+  document.getElementById('stopDist').style.color=p<0.32?'#ff4d4d':'#6677aa';
+
+  document.getElementById('targetTable').innerHTML=`
+    <thead><tr>
+      <th style="text-align:left">ALVO</th>
+      <th>PREÇO</th><th>WLD</th><th>VALOR</th><th>LUCRO</th><th>PRAZO</th>
+    </tr></thead>
+    <tbody>
+      ${SELL_TARGETS.map(t=>{
+        const wldSell=wldBase*t.sellPct/100;
+        const val=wldSell*t.price;
+        const cost=wldSell*avgBase;
+        const prof=val-cost;
+        const profPct=prof/cost*100;
+        const reached=p>=t.price;
+        const dist=(t.price-p)/p*100;
+        return `<tr style="background:${reached?'#00ff8806':'transparent'}">
+          <td style="text-align:left;color:${reached?'#00ff88':'#fff'};font-weight:700;font-size:13px">
+            ${t.icon} ${t.label}${reached?' <span style="font-size:9px;background:#00ff8820;color:#00ff88;border-radius:4px;padding:1px 5px">✅</span>':''}
+          </td>
+          <td style="color:#00e5ff;font-weight:800;font-size:14px">${eur(t.price)}</td>
+          <td>${f(wldSell,1)}</td>
+          <td style="color:#fff;font-weight:700">${eur(val)}</td>
+          <td style="color:#00ff88;font-weight:700">+${eur(prof)}<br><span style="font-size:10px">(+${f(profPct)}%)</span></td>
+          <td style="color:#6677aa;font-size:10px">${reached?'✅':'+'+f(dist)+'%'}<br>${t.time}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  `;
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+let toastTimer=null;
+function showToast(msg, color='#00e5ff'){
+  const el=document.getElementById('toastEl')||createToast();
+  el.textContent=msg;
+  el.style.background=color+'18';
+  el.style.borderColor=color+'60';
+  el.style.color=color;
+  el.style.boxShadow=`0 4px 24px ${color}30`;
+  el.style.display='block';
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.style.display='none',3500);
+}
+function createToast(){
+  const el=document.createElement('div');
+  el.id='toastEl'; el.className='toast';
+  el.style.cssText='display:none;border:1px solid';
+  document.body.appendChild(el);
+  return el;
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+loadTrades();
+fetchPrice();
+fetchInterval = setInterval(fetchPrice, 30000);
+renderAll();
+</script>
+</body>
+</html>
